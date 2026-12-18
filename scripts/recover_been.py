@@ -204,7 +204,7 @@ def main():
         action="append",
         default=[],
         metavar="ID",
-        help="place whose proposed visit Alex explicitly confirmed; repeatable",
+        help="place whose proposed visit the owner explicitly confirmed; repeatable",
     )
     parser.add_argument(
         "--confirm-evidence",

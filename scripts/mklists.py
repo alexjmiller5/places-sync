@@ -10,7 +10,7 @@ native setter + input/change/blur (entitylist/update renames it), verify h1.
 usage: mklists.py <tab> <names.json>"""
 import json, subprocess, sys, time
 TAB, NAMES = sys.argv[1], json.load(open(sys.argv[2]))
-PANEL = "https://www.google.com/maps/data=!4m2!10m1!1e1"
+PANEL = "https://www.google.com/maps/@0,0,3z/data=!4m2!10m1!1e1"
 def js(c): return subprocess.run(["chrome-cli","execute",c,"-t",TAB],capture_output=True,text=True,timeout=40).stdout.strip()
 def panel():
     js(f'window.location.href="{PANEL}"; "n"')
