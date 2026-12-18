@@ -1,0 +1,5 @@
+__pycache__/
+result
+result-*
+.DS_Store
+.ruff_cache/
