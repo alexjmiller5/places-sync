@@ -252,7 +252,7 @@ def main():
         args.confirm_evidence += discovered["confirm_evidence"]
     places = life_sql(
         "SELECT id,name,lat,lon,address,status,date_went,date_went_source,last_went,"
-        "visit_count,tags FROM places "
+        "visit_count,place_type_ids FROM places "
         "WHERE deleted_at IS NULL"
     )
     existing = life_sql("SELECT * FROM provenance WHERE to_kind='places'")
@@ -349,7 +349,7 @@ def main():
     for p in places:
         if p.get("lat") is None or p.get("lon") is None:
             continue
-        if set(json.loads(p.get("tags") or "[]")) & {"transit", "parking", "bicimad"}:
+        if set(json.loads(p.get("place_type_ids") or "[]")) & {"transit", "parking", "bicimad"}:
             continue
         cy, cx = round(p["lat"] / CELL), round(p["lon"] / CELL)
         near = [

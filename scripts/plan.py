@@ -9,7 +9,7 @@ PLAN_DIR must already hold the observed list-catalog.json (list name ->
 stable ID). Writes rebuild_plan.json and places-with-coordinates.json there.
 want(place) = the lists of closure(tags) (the status half unless
 split_status=0), the verified system Saved places list when untagged,
-plus each places.trips trip's list.
+plus each places.trip_ids trip's list.
 note(place) = render_note(places.note, trip names, visits when Been).
 usage: PLAN_DIR=<private dir> uv run --script plan.py
 """
@@ -39,16 +39,16 @@ def build(places, types, trips, catalog):
     for p in places:
         if not eligible(p):
             continue
-        tags, todo = set(), json.loads(p['tags'] or '[]')
+        tags, todo = set(), json.loads(p['place_type_ids'] or '[]')
         while todo:
             tag = todo.pop()
             if tag not in tags:
                 tags.add(tag)
-                todo += [types[tag]['parent']] if types[tag]['parent'] else []
+                todo += [types[tag]['parent_id']] if types[tag]['parent_id'] else []
         half = ' ✅' if p['status'] == 'Been' else ' ❓'
         lists = {t + ('' if types[t]['split_status'] == 0 else half) for t in tags} or {saved_list(catalog)}
         names = []
-        for trip in json.loads(p['trips'] or '[]'):
+        for trip in json.loads(p['trip_ids'] or '[]'):
             if trip not in trip_names:
                 raise ValueError(f'Unknown trip id on place {p["id"]}')
             names.append(trip_names[trip])
@@ -73,9 +73,9 @@ def main():
     root = Path(os.environ['PLAN_DIR'])
     catalog = load_catalog(root)
     plan, coords = build(
-        sql('SELECT id, name, status, tags, trips, note, gmaps_url, lat, lon, visit_count, last_went, listing_status '
+        sql('SELECT id, name, status, place_type_ids, trip_ids, note, gmaps_url, lat, lon, visit_count, last_went, listing_status '
             'FROM places WHERE deleted_at IS NULL'),
-        sql('SELECT id, parent, split_status FROM place_types WHERE deleted_at IS NULL'),
+        sql('SELECT id, parent_id, split_status FROM place_types WHERE deleted_at IS NULL'),
         sql('SELECT id, name FROM trips WHERE deleted_at IS NULL'), catalog)
     (root / 'rebuild_plan.json').write_text(json.dumps({'plan': plan}, ensure_ascii=False, indent=1))
     (root / 'places-with-coordinates.json').write_text(json.dumps(coords))

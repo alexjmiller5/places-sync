@@ -162,7 +162,7 @@ def nearby_places(places, lat, lon, radius):
         (dist_m(lat, lon, p["lat"], p["lon"]), p)
         for p in places
         if p.get("lat") is not None
-        and not set(json.loads(p.get("tags") or "[]")) & SKIP_TAGS
+        and not set(json.loads(p.get("place_type_ids") or "[]")) & SKIP_TAGS
     ]
     return sorted((h for h in hits if h[0] <= radius), key=lambda h: h[0])
 
@@ -637,7 +637,7 @@ def scan(args):
         else datetime.datetime.now().astimezone().tzinfo
     )
     rp = resolver()
-    places_sql = "SELECT id, name, status, address, lat, lon, tags, gmaps_url FROM places WHERE deleted_at IS NULL"
+    places_sql = "SELECT id, name, status, address, lat, lon, place_type_ids, gmaps_url FROM places WHERE deleted_at IS NULL"
     places = rows(run(["soma", "sql", places_sql]), "soma sql")
     found = (
         scan_messages(windows["imessage"], places, rp)

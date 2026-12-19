@@ -8,7 +8,7 @@
 Reads NDJSON of {"url": ...} (or {"cid": ...}) on stdin, writes NDJSON of
 enriched place rows on stdout, ready for `soma insert places`.
 
-Row id = Google place_id (idempotent on re-import). `tags` is left EMPTY -
+Row id = Google place_id (idempotent on re-import). `place_type_ids` is left EMPTY -
 The owner curates it; `_suggest` carries what Google's types hint at.
 
 Env: GOOGLE_PLACES_API_KEY (op://.../GOOGLE_PLACES_API_KEY).
@@ -29,16 +29,16 @@ import urllib.request
 FIELDS = "place_id,name,geometry,formatted_address,address_component,types,url"
 
 # Vocabulary lives in the soma `place_types` table (id = tag name,
-# `google_types` = Google Places types that SUGGEST it, `parent` = the
+# `google_types` = Google Places types that SUGGEST it, `parent_id` = the
 # general tag a specific one implies). Tags are curated by the owner - this
 # script only proposes; `_suggest` is not a column and must be reviewed
 # and dropped before `soma insert places`.
 def _load_types():
     import subprocess
     rows = json.loads(subprocess.check_output(
-        ["soma", "sql", "SELECT id, parent, google_types FROM place_types WHERE deleted_at IS NULL"]))
+        ["soma", "sql", "SELECT id, parent_id, google_types FROM place_types WHERE deleted_at IS NULL"]))
     t2tag = {t: r["id"] for r in rows for t in json.loads(r["google_types"] or "[]")}
-    parent = {r["id"]: r["parent"] for r in rows if r["parent"]}
+    parent = {r["id"]: r["parent_id"] for r in rows if r["parent_id"]}
     return t2tag, parent
 
 _TYPES = None
@@ -141,7 +141,7 @@ def enrich(cid, extra):
         "lat": d["geometry"]["location"]["lat"],
         "lon": d["geometry"]["location"]["lng"],
         "address": d.get("formatted_address"), "city": city, "country": country,
-        "tags": [], "_suggest": suggest(d.get("types", [])), "cid": cid,
+        "place_type_ids": [], "_suggest": suggest(d.get("types", [])), "cid": cid,
         "gmaps_url": d.get("url"), "google_types": d.get("types", []),
         **extra,
     }

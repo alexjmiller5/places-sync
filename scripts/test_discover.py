@@ -73,7 +73,7 @@ PLACES = [
         "address": "1 Example St, Town",
         "lat": 40.0,
         "lon": -74.0,
-        "tags": '["cafe"]',
+        "place_type_ids": '["cafe"]',
         "gmaps_url": "https://maps.google.com/?cid=111",
     },
     {
@@ -83,7 +83,7 @@ PLACES = [
         "address": "9 Sample Ave, Town",
         "lat": 41.0,
         "lon": -75.0,
-        "tags": "[]",
+        "place_type_ids": "[]",
         "gmaps_url": "https://maps.google.com/?cid=222",
     },
     {
@@ -93,7 +93,7 @@ PLACES = [
         "address": "5 Test Rd, Town",
         "lat": 42.0,
         "lon": -76.0,
-        "tags": "[]",
+        "place_type_ids": "[]",
         "gmaps_url": "https://maps.google.com/?cid=333",
     },
     {
@@ -103,7 +103,7 @@ PLACES = [
         "address": "7 Pier St, Town",
         "lat": 43.0,
         "lon": -77.0,
-        "tags": "[]",
+        "place_type_ids": "[]",
         "gmaps_url": None,
     },
 ]
