@@ -23,18 +23,18 @@ catalog['Saved places'] = {'id': 'observed-default-id', 'kind': 'saved_places', 
 def place(**kw):
     return {'listing_status': 'Active', 'id': pid, 'name': 'P', 'status': 'Want', 'place_type_ids': '[]', 'trip_ids': None, 'note': None,
             'gmaps_url': 'https://maps.google.com/?cid=2', 'lat': 1.0, 'lon': 2.0, 'visit_count': None,
-            'last_went': None} | kw
+            'last_went_on': None} | kw
 
 
 plan, coords = build([place(status='Been', place_type_ids='["ubereats maxx", "home"]', trip_ids='["t1", "t2"]',
-                            note='x', visit_count=2, last_went='2025-01-02')], types, trips, catalog)
+                            note='x', visit_count=2, last_went_on='2025-01-02')], types, trips, catalog)
 assert sorted(plan[pid]['want']) == ['Austin Oct 2026', 'Home', 'Restaurant ✅', 'UberEats Maxx ✅', 'Zermatt']
 assert plan[pid]['note'] == 'x\n---\nTrip: Austin Oct 2026, Zermatt\nVisits: 2, last 2025-01-02'
 assert plan[pid]['url'] == 'https://maps.google.com/?cid=2' and plan[pid]['name'] == 'P'
 assert coords == [{'id': pid, 'lat': 1.0, 'lon': 2.0}]
 
 # Untagged = the verified system default; no custom capture list is required.
-plan, _ = build([place(trip_ids='[]', visit_count=3, last_went='2025-01-02')], types, trips, catalog)
+plan, _ = build([place(trip_ids='[]', visit_count=3, last_went_on='2025-01-02')], types, trips, catalog)
 assert plan[pid] == {'url': 'https://maps.google.com/?cid=2', 'name': 'P', 'note': '', 'want': ['Saved places']}
 
 # Display names do not establish system-list identity.

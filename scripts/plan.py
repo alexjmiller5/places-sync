@@ -57,7 +57,7 @@ def build(places, types, trips, catalog):
         entity(p['id'], p['gmaps_url'])
         visits = p['visit_count'] if p['status'] == 'Been' else None
         plan[p['id']] = {'url': p['gmaps_url'], 'name': p['name'],
-                         'note': render_note(p['note'], names, visits, p['last_went']), 'want': want}
+                         'note': render_note(p['note'], names, visits, p['last_went_on']), 'want': want}
         coords.append({'id': p['id'], 'lat': p['lat'], 'lon': p['lon']})
     if missing:
         raise ValueError('Destination list missing from the catalog: ' + ', '.join(sorted(missing)))
@@ -73,7 +73,7 @@ def main():
     root = Path(os.environ['PLAN_DIR'])
     catalog = load_catalog(root)
     plan, coords = build(
-        sql('SELECT id, name, status, place_type_ids, trip_ids, note, gmaps_url, lat, lon, visit_count, last_went, listing_status '
+        sql('SELECT id, name, status, place_type_ids, trip_ids, note, gmaps_url, lat, lon, visit_count, last_went_on, listing_status '
             'FROM places WHERE deleted_at IS NULL'),
         sql('SELECT id, parent_id, split_status FROM place_types WHERE deleted_at IS NULL'),
         sql('SELECT id, name FROM trips WHERE deleted_at IS NULL'), catalog)

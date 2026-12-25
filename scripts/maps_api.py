@@ -83,7 +83,7 @@ def list_reference(lid, ref):
 MARKER = '---'
 
 
-def render_note(note, trips, visit_count, last_went):
+def render_note(note, trips, visit_count, last_went_on):
     """Pushed note: places.note, then a marker line and generated lines (none if nothing to say)."""
     note = note or ''
     if MARKER in note.split('\n'):
@@ -92,7 +92,7 @@ def render_note(note, trips, visit_count, last_went):
     if trips:
         lines.append('Trip: ' + ', '.join(dict.fromkeys(trips)))
     if visit_count:
-        date = (', last ' if visit_count > 1 else ', ') + last_went if last_went else ''
+        date = (', last ' if visit_count > 1 else ', ') + last_went_on if last_went_on else ''
         lines.append(f'Visits: {visit_count}{date}')
     return '\n'.join(([note] if note else []) + [MARKER] + lines) if lines else note
 

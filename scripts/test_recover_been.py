@@ -35,10 +35,10 @@ if args[0] == "sql":
         sys.exit(0)
     if scenario == "summary_source_failure" and "SELECT * FROM provenance" in args[1]:
         print(json.dumps([dict(id="photo:photo-1:place-1", from_kind="photo", from_ref="photo-1",
-                              to_ref="place-1", rel="evidence_of", field="date_went")]))
+                              to_ref="place-1", rel="evidence_of", field="went_on")]))
     elif scenario == "deferred_ref" and "SELECT * FROM provenance" in args[1]:
         print(json.dumps([dict(id="imessage:message-2:place-1", from_kind="imessage", from_ref="message-2",
-                              to_ref="place-1", rel="evidence_of", field="date_went")]))
+                              to_ref="place-1", rel="evidence_of", field="went_on")]))
     elif scenario in {"existing_mention", "revoked_during_review"} and "SELECT * FROM provenance" in args[1]:
         print(json.dumps([dict(id="timeline_visit:1704110400:place-1", from_kind="timeline_visit",
                               from_ref="1704110400", to_ref="place-1", rel="mentions", field=None)]))
@@ -98,7 +98,7 @@ class RecoveryCLI(unittest.TestCase):
         self.assertFalse(any(call[0] in {"archive", "insert"} for call in calls))
         updates = [call[1] for call in calls if call[0] == "sql" and call[1].startswith("UPDATE")]
         self.assertEqual(len(updates), 1)
-        self.assertIn("UPDATE places SET date_went='2024-01-01'", updates[0])
+        self.assertIn("UPDATE places SET went_on='2024-01-01'", updates[0])
         self.assertNotIn("SET status", updates[0])
 
     def test_summary_only_rejects_new_visit_confirmation(self):
@@ -289,7 +289,7 @@ class RecoveryCLI(unittest.TestCase):
             [("imessage:message-1:place-1", "evidence_of", None)],
         )
         self.assertTrue(any(c[0] == "sql" and "SET status=" in c[1] for c in calls))
-        self.assertFalse(any(c[0] == "sql" and "date_went=" in c[1] for c in calls))
+        self.assertFalse(any(c[0] == "sql" and "went_on=" in c[1] for c in calls))
         self.assertTrue(
             any(c[0] == "sql" and "SET visit_count=1 " in c[1] for c in calls)
         )
@@ -302,7 +302,7 @@ class RecoveryCLI(unittest.TestCase):
     def test_confirmed_timeline_does_not_approve_nearby_older_photo(self):
         result, calls = self.run_cli("nearby_photo", confirm=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        dates = [c[1] for c in calls if c[0] == "sql" and "SET date_went=" in c[1]]
+        dates = [c[1] for c in calls if c[0] == "sql" and "SET went_on=" in c[1]]
         self.assertEqual(len(dates), 1)
         self.assertIn("2024-01-01", dates[0])
         self.assertNotIn("2020-01-01", dates[0])
@@ -318,7 +318,7 @@ class RecoveryCLI(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(any(c[0] == "insert" for c in calls))
-        self.assertFalse(any(c[0] == "sql" and "SET date_went=" in c[1] for c in calls))
+        self.assertFalse(any(c[0] == "sql" and "SET went_on=" in c[1] for c in calls))
 
     def test_deferring_another_reference_still_blocks(self):
         result, calls = self.run_cli(
@@ -330,13 +330,13 @@ class RecoveryCLI(unittest.TestCase):
     def test_confirmed_visit_writes_last_visit_and_count_after_the_flip(self):
         result, calls = self.run_cli("success", confirm=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        summary = [c[1] for c in calls if c[0] == "sql" and "SET date_went=" in c[1]]
+        summary = [c[1] for c in calls if c[0] == "sql" and "SET went_on=" in c[1]]
         self.assertEqual(len(summary), 1)
-        self.assertIn("last_went='2024-01-01'", summary[0])
+        self.assertIn("last_went_on='2024-01-01'", summary[0])
         self.assertIn("visit_count=1 ", summary[0])
         # Guarded on the post-flip status and every prior summary value.
         self.assertIn("status='Been'", summary[0])
-        self.assertIn("last_went IS NULL", summary[0])
+        self.assertIn("last_went_on IS NULL", summary[0])
         self.assertIn("visit_count IS NULL", summary[0])
 
     def test_empty_provenance_output_prevents_all_writes(self):
@@ -347,9 +347,9 @@ class RecoveryCLI(unittest.TestCase):
 
 def summary(first, source, last, count):
     return {
-        "date_went": first,
-        "date_went_source": source,
-        "last_went": last,
+        "went_on": first,
+        "went_on_source": source,
+        "last_went_on": last,
         "visit_count": count,
     }
 
@@ -371,9 +371,9 @@ class DateRefresh(unittest.TestCase):
         return {
             "id": "place-1",
             "status": status,
-            "date_went": date,
-            "date_went_source": source,
-            "last_went": last,
+            "went_on": date,
+            "went_on_source": source,
+            "last_went_on": last,
             "visit_count": count,
         }
 
@@ -384,7 +384,7 @@ class DateRefresh(unittest.TestCase):
             from_ref=ref,
             to_ref="place-1",
             rel="evidence_of",
-            field="date_went",
+            field="went_on",
             **changes,
         )
 
@@ -499,7 +499,7 @@ class DateRefresh(unittest.TestCase):
             "CREATE TABLE provenance(id,from_kind,from_ref,to_kind,to_ref,rel,field,deleted_at)"
         )
         db.execute(
-            "INSERT INTO provenance VALUES('photo:photo-1:place-1','photo','photo-1','places','place-1','evidence_of','date_went',NULL)"
+            "INSERT INTO provenance VALUES('photo:photo-1:place-1','photo','photo-1','places','place-1','evidence_of','went_on',NULL)"
         )
         guard = RECOVERY.evidence_guard("place-1", [self.edge()])
         self.assertEqual(db.execute("SELECT " + guard).fetchone()[0], 1)

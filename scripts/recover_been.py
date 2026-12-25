@@ -77,8 +77,8 @@ def refresh_dates(places, edges, resolved):
     resolved maps (source kind, source ref) to a source-verified date or None
     for an explicitly unknown date. Missing keys mean unavailable, not revoked.
     Source dates are transient resolver results, never copied into provenance.
-    Returns {place id: summary} for rows whose date_went, date_went_source,
-    last_went or visit_count differ. visit_count counts distinct dates, at
+    Returns {place id: summary} for rows whose went_on, went_on_source,
+    last_went_on or visit_count differ. visit_count counts distinct dates, at
     least 1 for a Been place (its evidence may be undated), null otherwise.
     """
     by_place = defaultdict(list)
@@ -86,7 +86,7 @@ def refresh_dates(places, edges, resolved):
         if (
             not edge.get("deleted_at")
             and edge["rel"] == "evidence_of"
-            and edge.get("field") == "date_went"
+            and edge.get("field") == "went_on"
         ):
             by_place[edge["to_ref"]].append(edge)
     updates, missing = {}, []
@@ -121,10 +121,10 @@ def refresh_dates(places, edges, resolved):
         if unresolved:
             continue
         days = {date for date, _ in dates}
-        if place.get("date_went_source") == "manual":
+        if place.get("went_on_source") == "manual":
             # Preserve a manual summary; its date is still a visit day.
-            value = (place["date_went"], "manual")
-            days.add(place["date_went"])
+            value = (place["went_on"], "manual")
+            days.add(place["went_on"])
         else:
             # Explicit manual evidence takes precedence over inferred dates.
             manual = [value for value in dates if value[1] == "manual"]
@@ -136,9 +136,9 @@ def refresh_dates(places, edges, resolved):
             if manual_unknown:
                 value = (None, None)
         summary = {
-            "date_went": value[0],
-            "date_went_source": value[1],
-            "last_went": max(days, default=None),
+            "went_on": value[0],
+            "went_on_source": value[1],
+            "last_went_on": max(days, default=None),
             "visit_count": max(len(days), 1) if place.get("status") == "Been" else None,
         }
         if any(summary[col] != place.get(col) for col in summary):
@@ -162,14 +162,14 @@ def evidence_guard(pid, edges):
         if edge["to_ref"] == pid
         and not edge.get("deleted_at")
         and edge["rel"] == "evidence_of"
-        and edge.get("field") in {None, "date_went"}
+        and edge.get("field") in {None, "went_on"}
     )
     snapshot = json.dumps(expected, ensure_ascii=False, separators=(",", ":"))
     return (
         "(SELECT json_group_array(json_array(id,from_kind,from_ref,field)) FROM "
         "(SELECT id,from_kind,from_ref,field FROM provenance "
         f"WHERE to_kind='places' AND to_ref={sql_literal(pid)} AND deleted_at IS NULL "
-        "AND rel='evidence_of' AND (field IS NULL OR field='date_went') ORDER BY id))"
+        "AND rel='evidence_of' AND (field IS NULL OR field='went_on') ORDER BY id))"
         f"={sql_literal(snapshot)}"
     )
 
@@ -251,7 +251,7 @@ def main():
         args.confirm_place += discovered["confirm_place"]
         args.confirm_evidence += discovered["confirm_evidence"]
     places = life_sql(
-        "SELECT id,name,lat,lon,address,status,date_went,date_went_source,last_went,"
+        "SELECT id,name,lat,lon,address,status,went_on,went_on_source,last_went_on,"
         "visit_count,place_type_ids FROM places "
         "WHERE deleted_at IS NULL"
     )
@@ -318,7 +318,7 @@ def main():
                 "to_ref": pid,
                 "rel": "evidence_of" if accepted else "mentions",
                 "detail": detail,
-                "field": "date_went"
+                "field": "went_on"
                 if accepted and resolved.get((kind, str(ref))) is not None
                 else None,
                 "asserted_by": "script:recover_been",
@@ -405,7 +405,7 @@ def main():
         for edge in effective
         if not edge.get("deleted_at")
         and edge["rel"] == "evidence_of"
-        and edge.get("field") in {None, "date_went"}
+        and edge.get("field") in {None, "went_on"}
     }
     if confirmed - supported:
         raise ValueError("Confirmed place has no supported visit evidence")
